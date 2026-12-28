@@ -10,9 +10,15 @@ link='https://mega.nz/folder/AbC_1-2#kEy_3-4'
 [[ ${STANDIN_BACKGROUND:-} == 1 ]] && sleep 8 &
 
 case $command in
-    whoami) [[ -s $user ]] && echo "Account e-mail: $(<"$user")" || { echo "Not logged in." >&2; exit 57; } ;;
+    whoami)
+        [[ -s $user ]] || { echo "Not logged in." >&2; exit 57; }
+        echo "Account e-mail: $(<"$user")"
+        ;;
     logout) rm -f "$user" ;;
-    login) [[ $2 == "$STANDIN_PASSWORD" ]] && printf '%s' "$1" >"$user" || { echo "Login failed" >&2; exit 9; } ;;
+    login)
+        [[ $2 == "$STANDIN_PASSWORD" ]] || { echo "Login failed" >&2; exit 9; }
+        printf '%s' "$1" >"$user"
+        ;;
     put)
         shift
         target=${*: -1}

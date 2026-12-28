@@ -17,7 +17,7 @@ runs:
         else
           name="rclone-${VERSION}-linux-amd64" sum=$LINUX_SHA256
         fi
-        curl -fsSLO --retry 3 "https://github.com/rclone/rclone/releases/download/${VERSION}/${name}.zip"
+        curl -fsSLO --retry 5 --retry-all-errors "https://github.com/rclone/rclone/releases/download/${VERSION}/${name}.zip"
         echo "${sum}  ${name}.zip" | sha256sum -c -
         7z x -y "${name}.zip" > /dev/null
         mv "$name" rclone
