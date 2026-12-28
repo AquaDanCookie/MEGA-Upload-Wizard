@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (fish)
+    # Ubuntu 22.04 has fish 3.3, which is older than the wizard needs.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install fish and rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish rclone zip
+
+      - name: Check syntax
+        run: |
+          fish --no-execute mega-upload-wizard.fish
+          bash -n install.sh
+          shellcheck install.sh tests/stand-in/*.sh
+
+      - name: Test
+        shell: pwsh
+        run: ./tests/run.ps1 -Target fish
+
+  windows:
+    name: Windows (${{ matrix.name }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows PowerShell 5.1
+            shell: powershell
+          - name: PowerShell 7
+            shell: pwsh
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install rclone
+        uses: ./.github/actions/rclone
+
+      - name: Test
+        shell: bash
+        run: |
+          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File tests/run.ps1 \
+            -Rclone "$RUNNER_TEMP/rclone/rclone.exe" -Full

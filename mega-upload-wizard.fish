@@ -157,7 +157,7 @@ function use_megacmd_account --argument-names remote
         end
         timeout 60 mega-logout </dev/null >/dev/null 2>&1
     end
-    set -l password (rclone reveal (saved_password_for "$remote") 2>/dev/null)
+    set -l password (rclone reveal -- (saved_password_for "$remote") 2>/dev/null)
     if test -z "$password"
         return 1
     end
@@ -202,7 +202,7 @@ function is_logged_out --argument-names remote
     if test -z "$obscured"
         return 0
     end
-    set -l revealed (rclone reveal "$obscured" 2>/dev/null)
+    set -l revealed (rclone reveal -- "$obscured" 2>/dev/null)
     test -z "$revealed"
 end
 
@@ -236,7 +236,7 @@ function log_in --argument-names remote
         printf 'No password entered.\n'
         return 1
     end
-    rclone config password "$remote" pass "$password" >/dev/null 2>&1
+    rclone config password "$remote" pass -- "$password" >/dev/null 2>&1
     if not rclone about "$remote:" --json >/dev/null 2>&1
         rclone config update "$remote" pass= session_id= master_key= >/dev/null 2>&1
         printf 'Could not log in to %s. Check the password and try again.\n' "$remote"
@@ -286,7 +286,7 @@ function add_account
         set suffix (math $suffix + 1)
     end
 
-    if not rclone config create "$name" mega user="$email" pass="$password" >/dev/null 2>&1
+    if not rclone config create "$name" mega user="$email" pass="$password" --obscure >/dev/null 2>&1
         printf 'Could not save the account.\n'
         return 1
     end

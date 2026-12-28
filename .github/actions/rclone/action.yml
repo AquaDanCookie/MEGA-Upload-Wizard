@@ -1,0 +1,17 @@
+name: Install rclone
+description: Puts a pinned rclone for Windows in the runner's temp folder
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: v1.76.1
+        SHA256: dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        name="rclone-${VERSION}-windows-amd64"
+        curl -fsSLO --retry 3 "https://github.com/rclone/rclone/releases/download/${VERSION}/${name}.zip"
+        echo "${SHA256}  ${name}.zip" | sha256sum -c -
+        7z x -y "${name}.zip" > /dev/null
+        mv "$name" rclone

@@ -1,0 +1,126 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build for ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          # Ubuntu 22.04 has fish 3.3, which is older than the wizard needs.
+          - platform: linux
+            os: ubuntu-24.04
+          - platform: windows
+            os: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish rclone zip
+
+      - name: Install rclone for Windows
+        if: matrix.platform == 'windows'
+        uses: ./.github/actions/rclone
+
+      - name: Package
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          name="MEGA-Upload-Wizard-${GITHUB_REF_NAME//\//-}-${PLATFORM}"
+          mkdir -p "release/${name}/assets"
+          cp README.md LICENSE CHANGELOG.md "release/${name}/"
+          if [ "$PLATFORM" = windows ]; then
+            cp mega-upload-wizard.ps1 mega-upload-wizard.cmd install.ps1 install.cmd "release/${name}/"
+            cp assets/mega-upload-wizard.ico "release/${name}/assets/"
+            cd release
+            7z a "${name}.zip" "${name}"
+          else
+            cp mega-upload-wizard.fish mega-upload-wizard.desktop.in install.sh "release/${name}/"
+            cp assets/*.png assets/*.svg "release/${name}/assets/"
+            cd release
+            tar -czf "${name}.tar.gz" "${name}"
+          fi
+          rm -r "${name}"
+
+      - name: Install and run the packaged Linux version
+        if: matrix.platform == 'linux'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/unpacked" "$RUNNER_TEMP/home"
+          tar -xzf release/*.tar.gz -C "$RUNNER_TEMP/unpacked"
+          HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP"/unpacked/*/install.sh
+          grep -q '^Exec=' "$RUNNER_TEMP/home/.local/share/applications/mega-upload-wizard.desktop"
+          pwsh -NoProfile -File tests/run.ps1 -Target fish -ScriptDir "$RUNNER_TEMP/home/.local/bin"
+          HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP"/unpacked/*/install.sh --uninstall
+          test ! -e "$RUNNER_TEMP/home/.local/bin/mega-upload-wizard.fish"
+
+      - name: Install and run the packaged Windows version
+        if: matrix.platform == 'windows'
+        run: |
+          set -euo pipefail
+          7z x -o"$RUNNER_TEMP/unpacked" release/*.zip > /dev/null
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/run.ps1 \
+            -ScriptDir "$(echo "$RUNNER_TEMP"/unpacked/*)" -Rclone "$RUNNER_TEMP/rclone/rclone.exe" -Full
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform }}
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Download builds
+        uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Read notes from the changelog
+        run: |
+          set -euo pipefail
+          awk -v head="## [${GITHUB_REF_NAME#v}]" '
+            index($0, "## [") == 1 { on = (index($0, head) == 1); next }
+            on
+          ' CHANGELOG.md > changes.md
+          if ! grep -q '[^[:space:]]' changes.md; then
+            echo "CHANGELOG.md has no notes for ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+          { echo "## What's new"; cat changes.md; } > notes.md
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "MEGA Upload Wizard ${GITHUB_REF_NAME}" \
+            --notes-file notes.md \
+            --generate-notes \
+            --verify-tag

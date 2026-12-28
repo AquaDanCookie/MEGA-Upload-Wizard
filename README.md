@@ -7,12 +7,13 @@
 <p align="center">
   Upload a file or folder to MEGA from the terminal and get a share link on
   your clipboard. You can also browse the drive and delete old files to make
-  room.
+  room. It is a fish script on Linux and a PowerShell script on Windows.
 </p>
 
 <p align="center">
   <img alt="Fish 3.4+" src="https://emblem.xdan.cc/badge.svg?label=fish&amp;message=3.4%2B&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23C8323C&amp;icon=simple-icons:fishshell">
-  <img alt="Platform: Linux" src="https://emblem.xdan.cc/badge.svg?label=platform&amp;message=Linux&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23C8323C&amp;icon=linux">
+  <img alt="PowerShell 5.1+" src="https://emblem.xdan.cc/badge.svg?label=powershell&amp;message=5.1%2B&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23C8323C&amp;icon=material-symbols:terminal">
+  <img alt="Platform: Linux | Windows" src="https://emblem.xdan.cc/badge.svg?label=platform&amp;message=Linux%20%7C%20Windows&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23C8323C&amp;icon=linux">
   <img alt="License: MIT" src="https://emblem.xdan.cc/badge.svg?label=license&amp;message=MIT&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23C8323C&amp;icon=material-symbols:license">
 </p>
 
@@ -23,7 +24,8 @@
 
 ---
 
-The screenshots use a test account with made-up files.
+The screenshots use a test account with made-up files. They show the Linux
+version. The Windows version asks the same questions.
 
 ## Features
 
@@ -41,6 +43,8 @@ The screenshots use a test account with made-up files.
 
 ## Requirements
 
+### Linux
+
 - [fish](https://fishshell.com) 3.4 or newer
 - [rclone](https://rclone.org)
 - Konsole, for the app menu entry
@@ -54,13 +58,23 @@ The screenshots use a test account with made-up files.
 
 On Arch: `sudo pacman -S fish rclone zip kdialog wl-clipboard`
 
+### Windows
+
+- Windows PowerShell 5.1, which comes with Windows 10 and 11, or PowerShell 7
+- [rclone](https://rclone.org): `winget install Rclone.Rclone`
+- Optional: [MEGAcmd](https://mega.io/cmd), for the same reason as on Linux
+
+The file picker, zip archives and clipboard use what Windows already has.
+
 ## Install
 
-Download the archive from the [latest release](https://github.com/AquaDanCookie/MEGA-Upload-Wizard/releases/latest), then:
+Download the archive for your system from the [latest release](https://github.com/AquaDanCookie/MEGA-Upload-Wizard/releases/latest).
+
+### Linux
 
 ```bash
-tar xzf MEGA-Upload-Wizard-v1.0.0.tar.gz
-cd MEGA-Upload-Wizard-v1.0.0
+tar xzf MEGA-Upload-Wizard-v1.1.0-linux.tar.gz
+cd MEGA-Upload-Wizard-v1.1.0-linux
 ./install.sh
 ```
 
@@ -68,31 +82,55 @@ This copies the script to `~/.local/bin/mega-upload-wizard.fish` and adds **MEGA
 Upload Wizard** to the app menu. It does not need root. Run `./install.sh
 --uninstall` to remove it.
 
+### Windows
+
+1. Right-click `MEGA-Upload-Wizard-v1.1.0-windows.zip` and choose **Extract All**.
+2. Open the extracted folder and double-click `install.cmd`. The scripts are not
+   signed, so Windows may ask whether you want to run it.
+
+This copies the script to `%LOCALAPPDATA%\Programs\MEGA Upload Wizard` and adds
+**MEGA Upload Wizard** to the Start menu. It does not need administrator rights.
+To remove it, run `.\install.cmd -Uninstall` in a terminal in the extracted
+folder.
+
+You can also skip the install and double-click `mega-upload-wizard.cmd`.
+
 ## Usage
 
-Start it from the app menu, or pass a path to skip the file picker:
+Start it from the app menu or Start menu, or pass a path to skip the file picker.
+
+On Linux:
 
 ```bash
 mega-upload-wizard.fish ~/Videos/clip.mp4
+```
+
+On Windows, in PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\MEGA Upload Wizard\mega-upload-wizard.cmd" "$HOME\Videos\clip.mp4"
 ```
 
 The first time, choose `a` to add a MEGA account. rclone remotes of type `mega`
 that you already have show up in the list.
 
 When you upload a folder as separate files, the links are also saved to a text
-file in `~/.local/share/mega-upload-wizard/links`.
+file in `~/.local/share/mega-upload-wizard/links`, or
+`%LOCALAPPDATA%\mega-upload-wizard\links` on Windows.
 
 ## Your account and links
 
 - Anyone with a share link can download the file.
 - Your MEGA login is stored by rclone in its config file. rclone obscures the
-  password but does not encrypt it, so treat that file as private.
+  password but does not encrypt it, so treat that file as private. On Windows it
+  is normally `%APPDATA%\rclone\rclone.conf`.
 - Logging out removes the password from the rclone config, but the backup made
   beside it (`rclone.conf.bak-<date>`) still has it. Delete the backup once you
   no longer need it.
 - While you log in, the password is passed to rclone or MEGAcmd as a command
-  argument. Other users on the same computer could see it in the process list
-  during that moment.
+  argument. On Linux, other users on the same computer could see it in the
+  process list during that moment. On Windows, administrators and programs
+  running under your own account could.
 - MEGAcmd has its own login. The wizard asks before switching it to another
   account, because switching removes any MEGAcmd syncs.
 
@@ -100,6 +138,28 @@ file in `~/.local/share/mega-upload-wizard/links`.
 
 - There is no prompt for two-factor codes.
 - One file or folder per run.
+- Uploads to the real MEGA service have not been tested on Windows. The Windows
+  version is tested in GitHub's Windows runner with the real rclone, but with a
+  local folder in place of MEGA and a stand-in for MEGAcmd.
+- On Windows, symbolic links and junctions inside a folder are skipped. The
+  summary says how many.
+- On Windows, rclone reads a one-letter name such as `c:` as a drive, so the
+  wizard leaves out MEGA remotes with a one-letter name.
+
+## Tests
+
+`tests/run.ps1` runs a wizard from start to finish against a local folder. It
+never uses your rclone config or a MEGA account. On both systems it needs rclone,
+and on Linux it also needs PowerShell 7, fish and zip. The Windows tests replace
+what is on your clipboard.
+
+```bash
+pwsh tests/run.ps1 -Target fish
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests\run.ps1
+```
 
 This project is not affiliated with MEGA.
 
