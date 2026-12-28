@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=MEGA Upload Wizard
+GenericName=Upload to MEGA
+Comment=Upload a file or folder to MEGA and get a share link, or browse and delete what is on the drive
+Exec=konsole -e @BIN@
+TryExec=@BIN@
+Icon=mega-upload-wizard
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=mega;rclone;upload;share;link;cloud;storage;delete;
+StartupNotify=true
