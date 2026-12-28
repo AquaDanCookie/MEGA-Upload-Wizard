@@ -1,17 +1,24 @@
 name: Install rclone
-description: Puts a pinned rclone for Windows in the runner's temp folder
+description: Puts a pinned rclone in the runner's temp folder
 runs:
   using: composite
   steps:
+    # The rclone package in Ubuntu 24.04 is built without MEGA support.
     - shell: bash
       env:
         VERSION: v1.76.1
-        SHA256: dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8
+        LINUX_SHA256: 76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31
+        WINDOWS_SHA256: dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8
       run: |
         set -euo pipefail
         cd "$RUNNER_TEMP"
-        name="rclone-${VERSION}-windows-amd64"
+        if [ "$RUNNER_OS" = Windows ]; then
+          name="rclone-${VERSION}-windows-amd64" sum=$WINDOWS_SHA256
+        else
+          name="rclone-${VERSION}-linux-amd64" sum=$LINUX_SHA256
+        fi
         curl -fsSLO --retry 3 "https://github.com/rclone/rclone/releases/download/${VERSION}/${name}.zip"
-        echo "${SHA256}  ${name}.zip" | sha256sum -c -
+        echo "${sum}  ${name}.zip" | sha256sum -c -
         7z x -y "${name}.zip" > /dev/null
         mv "$name" rclone
+        chmod +x rclone/rclone*

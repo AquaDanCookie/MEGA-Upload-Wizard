@@ -18,10 +18,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Install fish and rclone
+      - name: Install fish
         run: |
           sudo apt-get update
-          sudo apt-get install -y fish rclone zip
+          sudo apt-get install -y fish zip
+
+      - name: Install rclone
+        uses: ./.github/actions/rclone
 
       - name: Check syntax
         run: |
@@ -31,7 +34,7 @@ jobs:
 
       - name: Test
         shell: pwsh
-        run: ./tests/run.ps1 -Target fish
+        run: ./tests/run.ps1 -Target fish -Rclone "$env:RUNNER_TEMP/rclone/rclone"
 
   windows:
     name: Windows (${{ matrix.name }})

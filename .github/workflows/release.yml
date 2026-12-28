@@ -31,10 +31,9 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y fish rclone zip
+          sudo apt-get install -y fish zip
 
-      - name: Install rclone for Windows
-        if: matrix.platform == 'windows'
+      - name: Install rclone
         uses: ./.github/actions/rclone
 
       - name: Package
@@ -66,7 +65,8 @@ jobs:
           tar -xzf release/*.tar.gz -C "$RUNNER_TEMP/unpacked"
           HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP"/unpacked/*/install.sh
           grep -q '^Exec=' "$RUNNER_TEMP/home/.local/share/applications/mega-upload-wizard.desktop"
-          pwsh -NoProfile -File tests/run.ps1 -Target fish -ScriptDir "$RUNNER_TEMP/home/.local/bin"
+          pwsh -NoProfile -File tests/run.ps1 -Target fish \
+            -ScriptDir "$RUNNER_TEMP/home/.local/bin" -Rclone "$RUNNER_TEMP/rclone/rclone"
           HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP"/unpacked/*/install.sh --uninstall
           test ! -e "$RUNNER_TEMP/home/.local/bin/mega-upload-wizard.fish"
 

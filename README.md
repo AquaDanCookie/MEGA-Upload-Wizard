@@ -46,7 +46,9 @@ version. The Windows version asks the same questions.
 ### Linux
 
 - [fish](https://fishshell.com) 3.4 or newer
-- [rclone](https://rclone.org)
+- [rclone](https://rclone.org) with MEGA support. The 1.53 and 1.60 packages in
+  Debian and Ubuntu are built without it. If `rclone help backends` does not list
+  `mega`, install rclone from its website.
 - Konsole, for the app menu entry
 - Optional:
   - `zip`, to upload folders as an archive

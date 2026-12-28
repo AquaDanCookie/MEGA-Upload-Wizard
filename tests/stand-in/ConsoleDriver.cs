@@ -1,6 +1,7 @@
 // Runs a program in a console of its own and types into it like a person would.
 // Usage: ConsoleDriver.exe <steps file> <screen file> <program> <arguments>
 // Each line of the steps file is the prompt to wait for, a tab, and the answer.
+// The screen file gets a copy of the screen from before every answer.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -80,6 +81,7 @@ static class ConsoleDriver
         keyboard = CreateFile("CONIN$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
 
         string text = "";
+        StringBuilder seen = new StringBuilder();
         int code = 0;
         foreach (string step in File.ReadAllLines(args[0], Encoding.UTF8))
         {
@@ -92,9 +94,10 @@ static class ConsoleDriver
                 code = 1000;
                 break;
             }
+            seen.Append(text).Append("\n\n");
             Type(parts[1]);
         }
-        File.WriteAllText(args[1], text, new UTF8Encoding(false));
+        File.WriteAllText(args[1], seen + text, new UTF8Encoding(false));
         if (code == 0 && process.WaitForExit(30000)) return process.ExitCode;
         if (!process.HasExited) process.Kill();
         return 1000;

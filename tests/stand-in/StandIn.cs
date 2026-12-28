@@ -8,6 +8,9 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
+// Without this, .NET Framework refuses paths longer than 260 characters.
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
+
 static class StandIn
 {
     static readonly string Root = Environment.GetEnvironmentVariable("STANDIN_ROOT");
@@ -111,7 +114,7 @@ static class StandIn
                 Console.WriteLine("{{\"total\": {0}, \"used\": {1}, \"free\": {2}}}", total, used, total - used);
                 return 0;
             case "link":
-                if (!File.Exists(path) || path.Contains("nolink")) return Fail("no link", 1);
+                if (!File.Exists(@"\\?\" + path) || path.Contains("nolink")) return Fail("no link", 1);
                 Console.WriteLine("https://mega.nz/file/" + LettersOf(path) + "#key");
                 return 0;
             case "cleanup":
